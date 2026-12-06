@@ -1,0 +1,28 @@
+#
+# Execução local do laboratório (Apêndice C do README): um container com o
+# code-server e o Apache Spark. No primeiro boot, os dados do curso são copiados
+# para a pasta do projeto, e os dados sintéticos da infobarshop (~10 milhões de
+# pedidos, ~1 GB em Parquet) são gerados em dados/infobarshop: cerca de 1 minuto.
+#
+#   docker compose up -d
+#
+# Depois, abra http://localhost:8080 no navegador. Só a porta 8080 é publicada;
+# as interfaces do Spark são abertas pelo proxy do code-server:
+#
+#   Spark UI (com o pyspark aberto)  http://localhost:8080/proxy/4040/jobs/
+#   History Server                   http://localhost:8080/proxy/18080/
+#
+# O container fica limitado a 2 CPUs e 8 GB, o mesmo porte da EC2 do
+# laboratório (t3.large): assim o número de partições e os planos de execução
+# batem com os do roteiro. A imagem é compartilhada com outros labs de Spark;
+# este roteiro foi validado com a tag v2.
+#
+name: spark-advanced-performance-demo
+services:
+  spark-lab:
+    container_name: spark-lab
+    image: ghcr.io/labzinho/spark-lab-docker-image:${IMAGE_TAG:-v2}
+    ports:
+      - "8080:8080"
+    cpus: 2
+    mem_limit: 8g
