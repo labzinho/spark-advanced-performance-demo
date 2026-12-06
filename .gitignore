@@ -1,0 +1,13 @@
+# Ambiente virtual e caches do Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Gerador dos diagramas
+diagramas/gerador/build/
+diagramas/gerador/entrada.js
+diagramas/gerador/node_modules/
+diagramas/gerador/prev/
+diagramas/gerador/package-lock.json
+README.md.saidas.txt
