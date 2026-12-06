@@ -18,7 +18,7 @@ els.push(text(395, 300, "as outras: cerca de 50 mil\npedidos cada", 22, EXE));
 els.push(text(760, 70, "num cluster com 200 núcleos", 22));
 for (let i = 0; i < 5; i++) els.push(box(null, 760, 115 + i * 48, 70, 36, null, EXE));
 els.push(text(840, 120, "199 tasks: dezenas\nde milissegundos", 20, EXE));
-els.push(box(null, 760, 360, 390, 40, "✗ 1 task: mais de um segundo", BAD));
+els.push(box(null, 760, 360, 400, 40, "✗ 1 task, muitas vezes mais longa", BAD));
 
 els.push(box(null, 20, 460, 1140, 75,
   "O stage termina quando a task do Atacadão termina. Mais máquinas não ajudam:\n" +

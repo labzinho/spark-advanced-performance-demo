@@ -15,7 +15,7 @@ els.push(text(40, 425, "por UF", 22), box(null, 250, 415, 150, 55, "lê do cache
 els.push(text(40, 495, "por produto", 22), box(null, 250, 485, 150, 55, "lê do cache", STO), agrega(400, 485));
 
 els.push(box(null, 20, 600, 1140, 75,
-  "A materialização custa um pouco mais que uma consulta; a conta fecha a partir da\n" +
-  "segunda reutilização. Guarde o menor DataFrame possível e libere com unpersist().",
+  "A materialização custa mais que uma consulta; a conta fecha a partir da segunda\n" +
+  "reutilização. Guarde o menor DataFrame possível e libere com unpersist().",
   NOTE, { strokeWidth: 1 }));
 export default els;
