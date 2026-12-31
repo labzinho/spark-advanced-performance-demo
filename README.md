@@ -111,7 +111,7 @@ O script realiza de forma automatizada:
 
 - Descoberta da VPC padrão e de uma subnet pública dela.
 - Criação do Security Group `lab-spark-sg` (se ainda não existir), liberando as portas `8080` (IDE) e `22` (SSH).
-- Lançamento de uma nova instância EC2 `lab-spark-advanced-AAAA-MM-DD_HH_MI_SS` (`t3.large`, sufixo com a data e hora da execução, Ubuntu 24.04, 30 GB gp3). Se a sua conta não aceitar a `t3.large`, o que acontece em contas novas no plano gratuito, o script tenta a `m7i-flex.large` e depois a `t2.large`, também com 2 vCPUs e 8 GB.
+- Lançamento de uma nova instância EC2 `lab-spark-advanced-AAAA-MM-DD_HH_MI_SS` (`t3.large`, sufixo com a data e hora da execução, Ubuntu 24.04, 30 GB gp3). Se a sua conta não aceitar a `t3.large`, o que acontece em contas novas no plano gratuito, o script tenta a `t2.large` e depois a `m7i-flex.large`, também com 2 vCPUs e 8 GB.
 - Instalação do Docker e inicialização do container `spark-lab`.
 - Espera até a IDE responder, o que leva de **3 a 5 minutos**, e exibição dos links de acesso.
 

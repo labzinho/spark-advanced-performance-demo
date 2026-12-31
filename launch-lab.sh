@@ -60,10 +60,10 @@ fi
 echo -e "  -> VPC Padrão: ${BOLD}${VPC_ID}${NC}"
 
 # Tipos de instância aceitos, em ordem de preferência: todos com 2 vCPUs e 8 GB.
-# Os seguintes só são usados se a conta ou a região não aceitarem o anterior: uma
-# conta nova no plano gratuito (Free plan), por exemplo, recusa a t3.large, mas
-# aceita a m7i-flex.large.
-INSTANCE_TYPES=("t3.large" "m7i-flex.large" "t2.large")
+# Os seguintes só são usados se a conta ou a região não aceitarem o anterior.
+# A m7i-flex.large fica por último: ela atende as contas novas no plano gratuito
+# (Free plan), mas contas com restrição de tipos podem bloqueá-la.
+INSTANCE_TYPES=("t3.large" "t2.large" "m7i-flex.large")
 
 # Zonas de disponibilidade que oferecem um tipo de instância (separadas por vírgula)
 zonas_com_oferta() {
@@ -212,6 +212,13 @@ docker run -d \
   ghcr.io/labzinho/spark-lab-docker-image:'"${IMAGE_TAG}"'
 '
 
+# Associa o LabInstanceProfile se a conta tiver um; o laboratorio funciona sem ele.
+IAM_PROFILE_ARGS=()
+if aws iam get-instance-profile --instance-profile-name "LabInstanceProfile" >/dev/null 2>&1; then
+    IAM_PROFILE_ARGS=(--iam-instance-profile Name="LabInstanceProfile")
+    echo -e "  -> IAM Instance Profile detectado: ${BOLD}LabInstanceProfile${NC}"
+fi
+
 # Lancamento da instancia: tenta cada tipo da lista, na ordem
 INSTANCE_ID=""
 SAIDA=""
@@ -226,6 +233,7 @@ for INSTANCE_TYPE in "${INSTANCE_TYPES[@]}"; do
         --region "${AWS_REGION}" \
         --image-id "${AMI_ID}" \
         --instance-type "${INSTANCE_TYPE}" \
+        "${IAM_PROFILE_ARGS[@]}" \
         --subnet-id "${SUBNET_ID}" \
         --associate-public-ip-address \
         --security-group-ids "${SG_ID}" \
