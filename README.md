@@ -208,8 +208,8 @@ Os avisos (`!`) são esperados neste momento: indicam o que você mesmo vai cria
 - **Dois tipos de bloco.** Os blocos marcados como `sh` rodam no **terminal** (bash). Os marcados como `python` rodam **dentro do shell `pyspark`**, que você abre na seção 2.a e reconhece pelo prompt `>>>`. Deixe o `pyspark` aberto num terminal e use um **segundo terminal** para os blocos `sh`: no painel do terminal, o botão **+** abre outro, e o botão de dividir (**Split Terminal**) mostra os dois lado a lado.
 - **Rótulos.** Cada bloco de comando começa com um rótulo como `# 3.c.2`: seção 3, subseção c, segundo bloco. O rótulo é um comentário; pode copiá-lo junto.
 - **Colando no `pyspark`.** Cole o bloco inteiro e tecle **Enter**. Se o shell mostrar `...` em vez de executar, é porque o bloco termina dentro de um trecho indentado: tecle **Enter** mais uma vez.
-- **Saída esperada.** O bloco logo abaixo de um comando, sem rótulo, é a saída que ele produziu numa execução real do laboratório, numa máquina do mesmo porte da sua. No `pyspark`, só o valor da **última linha** de um bloco é exibido automaticamente; o resto aparece porque foi impresso (`print`, `show`, `explain`).
-- **Tempos.** Este roteiro mede muito. Os tempos variam de uma execução para outra e de uma máquina para outra: compare a **ordem de grandeza** e a **proporção** entre duas medidas, não os dígitos. A primeira execução de uma consulta costuma ser mais lenta que as seguintes, porque a JVM ainda está compilando o código: por isso o roteiro sempre compara medidas feitas na mesma sessão.
+- **Saída esperada.** O bloco logo abaixo de um comando, sem rótulo, é a saída que ele produziu numa execução real do laboratório, num container com os mesmos 2 núcleos e 8 GB do seu. No `pyspark`, só o valor da **última linha** de um bloco é exibido automaticamente; o resto aparece porque foi impresso (`print`, `show`, `explain`).
+- **Tempos.** Este roteiro mede muito. Os tempos variam de uma execução para outra e de uma máquina para outra. **Na EC2 `t3.large`, espere de duas a três vezes os tempos mostrados aqui**, com os mesmos resultados. Compare a **ordem de grandeza** e a **proporção** entre duas medidas, não os dígitos. A primeira execução de uma consulta costuma ser mais lenta que as seguintes, porque a JVM ainda está compilando o código: por isso o roteiro sempre compara medidas feitas na mesma sessão.
 - **Valores que mudam a cada execução:** além dos tempos, os números de stage (`stage 42`) e, quando dois stages rodam em paralelo, a ordem deles, os identificadores de aplicação (`local-1796...`), os sufixos das colunas nos planos (`uf#17`) e os `plan_id`. Os **resultados** — contagens, somas, número de partições e de tasks — devem bater exatamente.
 - **Avisos `WARN`.** Algumas operações fazem o Spark imprimir avisos no meio da saída. O roteiro comenta os que importam.
 - **`NÃO EXECUTAR!`** Um bloco que começa assim é só para leitura.
@@ -307,7 +307,7 @@ Welcome to
    /__ / .__/\_,_/_/ /_/\_\   version 4.3.0
       /_/
 
-Using Python version 3.12.3 (main, Nov 25 2026 18:13:16)
+Using Python version 3.12.3 (main, Dec 15 2026 18:28:39)
 Spark context Web UI available at http://localhost:4040
 Spark context available as 'sc' (master = local[*], app id = local-1796594891608).
 SparkSession available as 'spark'.
@@ -2037,7 +2037,7 @@ Welcome to
    /__ / .__/\_,_/_/ /_/\_\   version 4.3.0
       /_/
 
-Using Python version 3.12.3 (main, Nov 25 2026 18:13:16)
+Using Python version 3.12.3 (main, Dec 15 2026 18:28:39)
 Spark context Web UI available at http://localhost:4040
 Spark context available as 'sc' (master = local[*], app id = local-1796595485385).
 SparkSession available as 'spark'.
@@ -2224,7 +2224,7 @@ A memória do driver acabou. As causas mais comuns neste roteiro: o shell aberto
 
 ### Os tempos são muito diferentes dos do roteiro
 
-Tempos variam (veja [Convenções](#convenções)). Compare a proporção entre duas medidas feitas na mesma sessão. Se tudo estiver muito mais lento, confira se não há outro `pyspark` ou `spark-submit` rodando ao mesmo tempo: com 2 núcleos, duas aplicações dividem a máquina.
+Tempos variam, e na EC2 `t3.large` são de duas a três vezes os do roteiro (veja [Convenções](#convenções)). Compare a proporção entre duas medidas feitas na mesma sessão. Se tudo estiver muito mais lento, confira se não há outro `pyspark` ou `spark-submit` rodando ao mesmo tempo: com 2 núcleos, duas aplicações dividem a máquina.
 
 ### Recomeçar do zero
 
