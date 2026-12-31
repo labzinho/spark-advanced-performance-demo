@@ -137,7 +137,7 @@ Parou a instância e quer continuar de onde estava? **Não execute o `launch-lab
 
 ### O que acontece no primeiro boot
 
-O container sobe o **History Server** do Spark (seção 11) e, em segundo plano, prepara os dados: copia os arquivos originais da infobarshop, os mesmos do laboratório intro, e **gera** os dados deste laboratório — 10 milhões de pedidos, 10 milhões de pagamentos e 15 mil clientes, em Parquet, na pasta `dados/infobarshop`. A geração leva cerca de um minuto. Para conferir:
+O container sobe o **History Server** do Spark (seção 11) e, em segundo plano, prepara os dados: copia os arquivos originais da infobarshop, os mesmos do laboratório intro, e **gera** os dados deste laboratório — 10 milhões de pedidos, 10 milhões de pagamentos e 15 mil clientes, em Parquet, na pasta `dados/infobarshop`. A geração leva de um a dois minutos. Para conferir:
 
 ```sh
 cat /var/log/lab/carga.log
@@ -157,7 +157,7 @@ Gerando os dados sintéticos da infobarshop (cerca de 1 minuto)...
 Dados prontos.
 ```
 
-A última linha é a que importa: `Dados prontos.` Se ela ainda não apareceu, espere alguns segundos e repita o `cat`.
+A última linha é a que importa: `Dados prontos.` Se ela ainda não apareceu, espere um pouco e repita o `cat`.
 
 > A preparação roda **só no primeiro boot**. Quando a instância é religada, nada é gerado de novo — o que você fez continua lá. Os dados são gerados com sementes fixas: os seus são idênticos aos do roteiro, e as contagens e somas devem bater exatamente.
 
@@ -2196,7 +2196,7 @@ O script mostra a resposta da AWS. As causas mais comuns:
 
 ### Os dados de `dados/infobarshop` não existem
 
-A geração roda em segundo plano no primeiro boot e leva cerca de um minuto. Confira o log e, se ele terminar com `FALHOU`, rode a preparação de novo — ela só gera o que estiver faltando:
+A geração roda em segundo plano no primeiro boot e leva de um a dois minutos. Confira o log e, se ele terminar com `FALHOU`, rode a preparação de novo — ela só gera o que estiver faltando:
 
 <!-- executor: pular -->
 ```sh

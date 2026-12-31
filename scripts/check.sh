@@ -45,17 +45,22 @@ else
 fi
 
 titulo "Dados da infobarshop"
+PREPARANDO=0
 if grep -q 'FALHOU' /var/log/lab/carga.log 2>/dev/null; then
     falha "a preparação dos dados falhou (veja /var/log/lab/carga.log)"
 elif grep -q '^Dados prontos' /var/log/lab/carga.log 2>/dev/null || [ -f /var/lib/lab/.dados-preparados ]; then
     ok "preparação do primeiro boot concluída"
 else
-    aviso "preparação em andamento (cerca de 1 minuto) — acompanhe com: cat /var/log/lab/carga.log"
+    aviso "preparação em andamento (de 1 a 2 minutos) — acompanhe com: cat /var/log/lab/carga.log"
+    PREPARANDO=1
 fi
 FALTANDO=0
 for conjunto in pedidos pagamentos clientes; do
     if [ -f "$INFOBARSHOP/$conjunto/_SUCCESS" ]; then
         ok "dados/infobarshop/$conjunto ($(du -sh "$INFOBARSHOP/$conjunto" | cut -f1))"
+    elif [ "$PREPARANDO" -eq 1 ]; then
+        aviso "dados/infobarshop/$conjunto: ainda sendo gerado"
+        FALTANDO=1
     else
         falha "dados/infobarshop/$conjunto ausente ou incompleto (rode: preparar-dados)"
         FALTANDO=1
@@ -123,6 +128,10 @@ confere_criado saida/desafio/relatorio_lento 12.a
 confere_criado saida/desafio/relatorio_rapido 12.b
 
 titulo "Resultado"
+if [ "$FALHAS" -eq 0 ] && [ "$PREPARANDO" -eq 1 ]; then
+    printf '  \033[33mQuase lá: os dados ainda estão sendo gerados. Espere um minuto e rode de novo.\033[0m\n\n'
+    exit 0
+fi
 if [ "$FALHAS" -eq 0 ]; then
     printf '  \033[32mAmbiente pronto.\033[0m\n\n'
     exit 0
@@ -130,9 +139,8 @@ fi
 printf '  \033[31m%d verificação(ões) falharam.\033[0m\n' "$FALHAS"
 cat <<'FIM'
 
-  Se a preparação ainda estiver em andamento, espere e rode de novo. Para
-  repor os dados (só o que estiver faltando é copiado ou gerado; nada do que
-  você criou é apagado):
+  Para repor os dados (só o que estiver faltando é copiado ou gerado; nada do
+  que você criou é apagado):
 
     preparar-dados
 

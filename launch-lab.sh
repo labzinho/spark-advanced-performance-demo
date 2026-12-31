@@ -330,8 +330,8 @@ if [ "${IDE_NO_AR}" != "sim" ]; then
     echo -e " Aguarde mais 2 minutos e abra o link. Se ele não abrir, veja o"
     echo -e " Apêndice B do README."
 fi
-echo -e " No primeiro boot, o container gera os dados do laboratório: cerca de"
-echo -e " 1 minuto. Confira no terminal da IDE com:"
+echo -e " No primeiro boot, o container gera os dados do laboratório: de 1 a 2"
+echo -e " minutos. Confira no terminal da IDE com:"
 echo -e "   cat /var/log/lab/carga.log"
 echo -e " ${BOLD}A instância tem custo enquanto estiver ligada e não desliga sozinha:${NC}"
 echo -e " ao terminar, pare-a no Console EC2 (Instance state > Stop instance)."
