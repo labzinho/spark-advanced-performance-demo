@@ -33,10 +33,10 @@ Os comandos são copy-paste no terminal do laboratório, na ordem em que aparece
 ## Pré-requisitos
 
 - Ter feito o [spark-intro-demo](https://github.com/labzinho/spark-intro-demo), ou conhecer o equivalente: a API de DataFrame, transformações e ações, jobs, stages, tasks, shuffle e a Spark UI.
-- Acesso ao **AWS Academy** (o ambiente é uma instância EC2 criada por um script, logo a seguir).
+- Uma **conta AWS**: o laboratório funciona em qualquer uma. O ambiente é uma instância EC2 criada por um script, logo a seguir.
 - Um navegador. Nada precisa ser instalado: o Spark, o Java, o Python e os dados já vêm no ambiente.
 
-Fora da aula, o mesmo ambiente roda em qualquer máquina com **Docker**, cerca de **8 GB de RAM** e **5 GB de disco** livres — veja o [Apêndice C](#c-execução-local).
+Prefere não usar a nuvem? O mesmo ambiente roda em qualquer máquina com **Docker**, cerca de **8 GB de RAM** e **7 GB de disco** livres — veja o [Apêndice C](#c-execução-local).
 
 ---
 
@@ -86,12 +86,13 @@ O laboratório roda em uma instância **AWS EC2** (`t3.large`: 2 vCPUs e 8 GB de
 
 > **ATENÇÃO:**
 > 1. **Região:** utilize sempre a região **Norte da Virgínia (`us-east-1`)** no Console AWS.
-> 2. **Custos:** a instância EC2 e o volume EBS consomem créditos do seu laboratório AWS Academy. Ao encerrar a aula, garanta que a instância esteja parada (**Stopped**) ou aguarde o desligamento automático da sessão.
-> 3. **Não recrie a máquina para continuar o trabalho:** cada execução do `launch-lab.sh` cria uma instância **nova e vazia**, com data e hora no nome. Se a sua instância já existir, siga as instruções de [Retomando o laboratório](#retomando-o-laboratório). Se precisar mesmo recriar, encerre a anterior (**Instance state** > **Terminate instance**) para não consumir créditos.
+> 2. **Custos:** ligada, a instância custa cerca de US$ 0,10 por hora, e ela **não desliga sozinha**. Ao terminar cada sessão de estudo, pare-a (**Instance state** > **Stop instance**): parada, só o disco é cobrado, cerca de US$ 2,40 por mês. Quando terminar o laboratório de vez, apague-a, como no [Apêndice A](#a-encerrando-o-ambiente).
+> 3. **Segurança:** a IDE abre **sem senha**, e a porta 8080 fica aberta para a internet: quem tiver o endereço entra. Não guarde credenciais nem dados pessoais nela. Para liberar o acesso só ao seu computador, edite as regras de entrada do Security Group `lab-spark-sg` no Console EC2 e troque a origem da porta 8080 para **My IP**.
+> 4. **Não recrie a máquina para continuar o trabalho:** cada execução do `launch-lab.sh` cria uma instância **nova e vazia**, com data e hora no nome. Se a sua instância já existir, siga as instruções de [Retomando o laboratório](#retomando-o-laboratório). Se precisar mesmo recriar, encerre a anterior (**Instance state** > **Terminate instance**) para não pagar por ela.
 
 ### Passo 1: Abrir o AWS CloudShell
 
-1. Faça login no Console da AWS através do seu painel do AWS Academy.
+1. Faça login no [Console da AWS](https://console.aws.amazon.com/).
 2. Certifique-se de que a região selecionada no canto superior direito é **N. Virginia (`us-east-1`)**.
 3. No topo do console, clique no ícone do **AWS CloudShell** (`>_`) ao lado da barra de pesquisa.
 4. Aguarde o terminal do CloudShell carregar.
@@ -108,16 +109,16 @@ curl -sS https://raw.githubusercontent.com/labzinho/spark-advanced-performance-d
 
 O script realiza de forma automatizada:
 
-- Descoberta da VPC padrão e de uma subnet pública.
+- Descoberta da VPC padrão e de uma subnet pública dela.
 - Criação do Security Group `lab-spark-sg` (se ainda não existir), liberando as portas `8080` (IDE) e `22` (SSH).
-- Lançamento de uma nova instância EC2 `lab-spark-advanced-AAAA-MM-DD_HH_MI_SS` (`t3.large`, sufixo com a data e hora da execução, Ubuntu 24.04, 30 GB gp3).
+- Lançamento de uma nova instância EC2 `lab-spark-advanced-AAAA-MM-DD_HH_MI_SS` (`t3.large`, sufixo com a data e hora da execução, Ubuntu 24.04, 30 GB gp3). Se a sua conta não aceitar a `t3.large`, o que acontece em contas novas no plano gratuito, o script tenta a `t2.large` e depois a `m7i-flex.large`, também com 2 vCPUs e 8 GB.
 - Instalação do Docker e inicialização do container `spark-lab`.
-- Exibição do IP público e dos links de acesso.
+- Espera até a IDE responder, o que leva de **3 a 5 minutos**, e exibição dos links de acesso.
 
 ### Passo 3: Acessar a IDE
 
 1. Abra no navegador o link exibido ao final do script: `http://<IP-PUBLICO>:8080`.
-2. Caso a página não responda, **aguarde de 3 a 5 minutos** para que o Docker conclua o download da imagem e atualize o navegador.
+2. Use `http://`, e não `https://`. Se a página não abrir, aguarde mais 2 minutos e atualize o navegador.
 3. O code-server abre diretamente na IDE, sem solicitar senha.
 4. Abra um terminal: menu superior (três linhas horizontais) > **Terminal** > **New Terminal**.
 
@@ -125,7 +126,7 @@ O script realiza de forma automatizada:
 
 ### Retomando o laboratório
 
-Se a sessão do AWS Academy expirar, a instância será parada. **Não execute o `launch-lab.sh` novamente:** ele criaria uma instância nova, sem o seu trabalho.
+Parou a instância e quer continuar de onde estava? **Não execute o `launch-lab.sh` novamente:** ele criaria uma instância nova, sem o seu trabalho.
 
 1. No Console AWS (`us-east-1`), acesse **EC2** > **Instances**.
 2. Selecione a sua instância **`lab-spark-advanced-<data e hora>`** (se houver mais de uma, a mais recente) e clique em **Instance state** > **Start instance**.
@@ -136,7 +137,7 @@ Se a sessão do AWS Academy expirar, a instância será parada. **Não execute o
 
 ### O que acontece no primeiro boot
 
-O container sobe o **History Server** do Spark (seção 11) e, em segundo plano, prepara os dados: copia os arquivos originais da infobarshop, os mesmos do laboratório intro, e **gera** os dados deste laboratório — 10 milhões de pedidos, 10 milhões de pagamentos e 15 mil clientes, em Parquet, na pasta `dados/infobarshop`. A geração leva cerca de um minuto. Para conferir:
+O container sobe o **History Server** do Spark (seção 11) e, em segundo plano, prepara os dados: copia os arquivos originais da infobarshop, os mesmos do laboratório intro, e **gera** os dados deste laboratório — 10 milhões de pedidos, 10 milhões de pagamentos e 15 mil clientes, em Parquet, na pasta `dados/infobarshop`. A geração leva de um a dois minutos. Para conferir:
 
 ```sh
 cat /var/log/lab/carga.log
@@ -156,7 +157,7 @@ Gerando os dados sintéticos da infobarshop (cerca de 1 minuto)...
 Dados prontos.
 ```
 
-A última linha é a que importa: `Dados prontos.` Se ela ainda não apareceu, espere alguns segundos e repita o `cat`.
+A última linha é a que importa: `Dados prontos.` Se ela ainda não apareceu, espere um pouco e repita o `cat`.
 
 > A preparação roda **só no primeiro boot**. Quando a instância é religada, nada é gerado de novo — o que você fez continua lá. Os dados são gerados com sementes fixas: os seus são idênticos aos do roteiro, e as contagens e somas devem bater exatamente.
 
@@ -207,9 +208,9 @@ Os avisos (`!`) são esperados neste momento: indicam o que você mesmo vai cria
 - **Dois tipos de bloco.** Os blocos marcados como `sh` rodam no **terminal** (bash). Os marcados como `python` rodam **dentro do shell `pyspark`**, que você abre na seção 2.a e reconhece pelo prompt `>>>`. Deixe o `pyspark` aberto num terminal e use um **segundo terminal** para os blocos `sh`: no painel do terminal, o botão **+** abre outro, e o botão de dividir (**Split Terminal**) mostra os dois lado a lado.
 - **Rótulos.** Cada bloco de comando começa com um rótulo como `# 3.c.2`: seção 3, subseção c, segundo bloco. O rótulo é um comentário; pode copiá-lo junto.
 - **Colando no `pyspark`.** Cole o bloco inteiro e tecle **Enter**. Se o shell mostrar `...` em vez de executar, é porque o bloco termina dentro de um trecho indentado: tecle **Enter** mais uma vez.
-- **Saída esperada.** O bloco logo abaixo de um comando, sem rótulo, é a saída que ele produziu numa execução real do laboratório, numa máquina do mesmo porte da sua. No `pyspark`, só o valor da **última linha** de um bloco é exibido automaticamente; o resto aparece porque foi impresso (`print`, `show`, `explain`).
-- **Tempos.** Este roteiro mede muito. Os tempos variam de uma execução para outra e de uma máquina para outra: compare a **ordem de grandeza** e a **proporção** entre duas medidas, não os dígitos. A primeira execução de uma consulta costuma ser mais lenta que as seguintes, porque a JVM ainda está compilando o código: por isso o roteiro sempre compara medidas feitas na mesma sessão.
-- **Valores que mudam a cada execução:** além dos tempos, os números de stage (`stage 42`), os identificadores de aplicação (`local-1796...`), os sufixos das colunas nos planos (`uf#17`) e os `plan_id`. Os **resultados** — contagens, somas, número de partições e de tasks — devem bater exatamente.
+- **Saída esperada.** O bloco logo abaixo de um comando, sem rótulo, é a saída que ele produziu numa execução real do laboratório, num container com os mesmos 2 núcleos e 8 GB do seu. No `pyspark`, só o valor da **última linha** de um bloco é exibido automaticamente; o resto aparece porque foi impresso (`print`, `show`, `explain`).
+- **Tempos.** Este roteiro mede muito. Os tempos variam de uma execução para outra e de uma máquina para outra. **Na EC2 `t3.large`, espere de duas a três vezes os tempos mostrados aqui**, com os mesmos resultados. Compare a **ordem de grandeza** e a **proporção** entre duas medidas, não os dígitos. A primeira execução de uma consulta costuma ser mais lenta que as seguintes, porque a JVM ainda está compilando o código: por isso o roteiro sempre compara medidas feitas na mesma sessão.
+- **Valores que mudam a cada execução:** além dos tempos, os números de stage (`stage 42`) e, quando dois stages rodam em paralelo, a ordem deles, os identificadores de aplicação (`local-1796...`), os sufixos das colunas nos planos (`uf#17`) e os `plan_id`. Os **resultados** — contagens, somas, número de partições e de tasks — devem bater exatamente.
 - **Avisos `WARN`.** Algumas operações fazem o Spark imprimir avisos no meio da saída. O roteiro comenta os que importam.
 - **`NÃO EXECUTAR!`** Um bloco que começa assim é só para leitura.
 
@@ -306,7 +307,7 @@ Welcome to
    /__ / .__/\_,_/_/ /_/\_\   version 4.3.0
       /_/
 
-Using Python version 3.12.3 (main, Nov 25 2026 18:13:16)
+Using Python version 3.12.3 (main, Dec 15 2026 18:28:39)
 Spark context Web UI available at http://localhost:4040
 Spark context available as 'sc' (master = local[*], app id = local-1796594891608).
 SparkSession available as 'spark'.
@@ -1948,6 +1949,8 @@ spark-submit jobs/relatorio_lento.py 2>/dev/null
 relatorio-lento: 67.4 s
 ```
 
+Se aparecer também uma linha com `[warning][gc,alloc]`, siga em frente: é a JVM avisando que a memória ficou apertada. O resultado sai certo, e o aviso já é uma pista para o diagnóstico.
+
 ### 12.b. A tarefa
 
 Escreva `jobs/relatorio_rapido.py`, que grave em `saida/desafio/relatorio_rapido` **o mesmo resultado** em, no máximo, **metade do tempo**. Antes de mudar código, faça o diagnóstico: abra a execução `relatorio-lento` no History Server e procure, nos planos e nos stages, cada uma das fontes de custo da seção 1.b. Há pelo menos seis decisões ruins no script — todas assunto deste laboratório.
@@ -2034,7 +2037,7 @@ Welcome to
    /__ / .__/\_,_/_/ /_/\_\   version 4.3.0
       /_/
 
-Using Python version 3.12.3 (main, Nov 25 2026 18:13:16)
+Using Python version 3.12.3 (main, Dec 15 2026 18:28:39)
 Spark context Web UI available at http://localhost:4040
 Spark context available as 'sc' (master = local[*], app id = local-1796595485385).
 SparkSession available as 'spark'.
@@ -2122,7 +2125,7 @@ Resultado
   Ambiente pronto.
 ```
 
-**→ Próximo passo.** O laboratório seguinte, `spark-advanced-lakehouse-demo`, troca os arquivos Parquet soltos por tabelas **Apache Iceberg** — com transações, histórico e compactação — e acrescenta **Structured Streaming** e **Spark Connect**.
+**→ Próximo passo.** O laboratório seguinte, ainda em preparação, troca os arquivos Parquet soltos por tabelas **Apache Iceberg** — com transações, histórico e compactação — e acrescenta **Structured Streaming** e **Spark Connect**.
 
 ---
 
@@ -2159,9 +2162,9 @@ Resultado
 
 ## A. Encerrando o ambiente
 
-Ao fim de cada aula, pare a instância: no Console AWS (`us-east-1`), **EC2** > **Instances**, selecione a sua instância **`lab-spark-advanced-<data e hora>`** e clique em **Instance state** > **Stop instance**. Os arquivos são preservados, e na próxima aula basta seguir [Retomando o laboratório](#retomando-o-laboratório).
+Ao fim de cada sessão de estudo, pare a instância: no Console AWS (`us-east-1`), **EC2** > **Instances**, selecione a sua instância **`lab-spark-advanced-<data e hora>`** e clique em **Instance state** > **Stop instance**. Os arquivos são preservados, e na próxima vez basta seguir [Retomando o laboratório](#retomando-o-laboratório).
 
-Quando o laboratório tiver terminado de vez, use **Instance state** > **Terminate instance**. Isso apaga a instância e o disco; não há o que preservar.
+Quando o laboratório tiver terminado de vez, use **Instance state** > **Terminate instance**. Isso apaga a instância e o disco, e a cobrança termina. O Security Group `lab-spark-sg` não tem custo e pode ficar.
 
 ## B. Troubleshooting
 
@@ -2173,13 +2176,27 @@ curl -sS https://raw.githubusercontent.com/labzinho/spark-advanced-performance-d
 
 ```
 
+### O `launch-lab.sh` termina com erro
+
+O script mostra a resposta da AWS. As causas mais comuns:
+
+| Mensagem | O que fazer |
+|---|---|
+| `Nenhuma VPC padrão encontrada` | crie uma com `aws ec2 create-default-vpc`, no próprio CloudShell, e execute o script de novo |
+| `VcpuLimitExceeded` | a conta atingiu o limite de vCPUs ligadas: pare outra instância, ou peça um aumento em **Service Quotas** > **Amazon EC2** > **Running On-Demand Standard instances** |
+| `PendingVerification` | a AWS ainda está validando a sua conta, o que é comum nas recém-criadas: aguarde o e-mail de confirmação e tente de novo |
+| `UnauthorizedOperation` | o seu usuário não tem permissão para criar instâncias EC2: use um com a política `AmazonEC2FullAccess` |
+
 ### A página `http://<IP-PUBLICO>:8080` não abre
 
-Logo após o `launch-lab.sh`, a instância ainda está instalando o Docker e baixando a imagem: aguarde de 3 a 5 minutos e atualize o navegador. Depois de religar a instância, confira se está usando o **novo** IP público — ele muda a cada reinício.
+- Logo após o `launch-lab.sh`, a instância pode ainda estar instalando o Docker e baixando a imagem: aguarde de 3 a 5 minutos e atualize o navegador.
+- Confira se o endereço começa com `http://`: alguns navegadores trocam para `https://` sozinhos, e a IDE não responde nele.
+- Depois de religar a instância, use o **novo** IP público — ele muda a cada reinício.
+- Redes de empresas costumam bloquear a porta 8080. Teste em outra rede, como a do celular.
 
 ### Os dados de `dados/infobarshop` não existem
 
-A geração roda em segundo plano no primeiro boot e leva cerca de um minuto. Confira o log e, se ele terminar com `FALHOU`, rode a preparação de novo — ela só gera o que estiver faltando:
+A geração roda em segundo plano no primeiro boot e leva de um a dois minutos. Confira o log e, se ele terminar com `FALHOU`, rode a preparação de novo — ela só gera o que estiver faltando:
 
 <!-- executor: pular -->
 ```sh
@@ -2207,7 +2224,7 @@ A memória do driver acabou. As causas mais comuns neste roteiro: o shell aberto
 
 ### Os tempos são muito diferentes dos do roteiro
 
-Tempos variam (veja [Convenções](#convenções)). Compare a proporção entre duas medidas feitas na mesma sessão. Se tudo estiver muito mais lento, confira se não há outro `pyspark` ou `spark-submit` rodando ao mesmo tempo: com 2 núcleos, duas aplicações dividem a máquina.
+Tempos variam, e na EC2 `t3.large` são de duas a três vezes os do roteiro (veja [Convenções](#convenções)). Compare a proporção entre duas medidas feitas na mesma sessão. Se tudo estiver muito mais lento, confira se não há outro `pyspark` ou `spark-submit` rodando ao mesmo tempo: com 2 núcleos, duas aplicações dividem a máquina.
 
 ### Recomeçar do zero
 
@@ -2222,9 +2239,9 @@ rm -rf saida jobs
 
 ## C. Execução local
 
-Fora do horário de aula, é possível executar o mesmo ambiente em qualquer máquina com Docker. A imagem é publicada para `linux/amd64` e `linux/arm64` (inclusive Macs com Apple Silicon), e precisa de cerca de **8 GB de RAM** livres e **5 GB de disco** para os dados gerados e os arquivos que você vai criar.
+O mesmo ambiente roda em qualquer máquina com Docker. A imagem é publicada para `linux/amd64` e `linux/arm64` (inclusive Macs com Apple Silicon). Reserve cerca de **8 GB de RAM** e **7 GB de disco**, que incluem a imagem, os dados gerados e os arquivos que você vai criar. No Docker Desktop, confira a memória em **Settings** > **Resources**.
 
-Baixe o `compose.yaml` numa pasta vazia e inicialize o container:
+Baixe o `compose.yaml` numa pasta vazia e inicialize o container (no Windows, use o terminal do **WSL** ou o **Git Bash**):
 
 <!-- executor: pular -->
 ```sh
@@ -2237,6 +2254,8 @@ docker compose up -d
 Abra `http://localhost:8080`. A Spark UI fica em `http://localhost:8080/proxy/4040/jobs/` e o History Server em `http://localhost:8080/proxy/18080/`.
 
 > **Atenção!** O `compose.yaml` limita o container a **2 CPUs** e 8 GB, como a EC2 do laboratório, para que o número de partições e de tasks bata com o roteiro. Com mais núcleos, o efeito do skew (seção 6) fica mais visível no tempo de relógio: remova a linha `cpus: 2` e compare.
+
+> **Atenção!** Se você fez o [spark-intro-demo](https://github.com/labzinho/spark-intro-demo) na mesma máquina, o container dele tem o mesmo nome, `spark-lab`, e o Docker recusa criar o segundo (`container name "/spark-lab" is already in use`). Pare e renomeie o antigo antes, sem perder nada: `docker stop spark-lab && docker rename spark-lab spark-lab-intro`.
 
 Os arquivos ficam dentro do container: `docker compose stop` preserva o trabalho; `docker compose down` apaga.
 

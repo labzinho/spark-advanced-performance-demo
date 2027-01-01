@@ -26,7 +26,7 @@ NC='\033[0m' # No Color
 
 echo -e "${CYAN}${BOLD}"
 echo "==================================================================="
-echo "   LABORATÓRIO APACHE SPARK INTRO - AWS EC2 + CODE-SERVER           "
+echo "   LABORATÓRIO APACHE SPARK AVANÇADO: DESEMPENHO                   "
 echo "   Provisionamento Automatizado via AWS CloudShell                 "
 echo "==================================================================="
 echo -e "${NC}"
@@ -34,14 +34,14 @@ echo -e "${NC}"
 # ------------------------------------------------------------------------------
 # 1. Validação de Região e Descoberta de Rede
 # ------------------------------------------------------------------------------
-echo -e "${BLUE}[1/5] Identificando região e infraestrutura de rede...${NC}"
+echo -e "${BLUE}[1/6] Identificando região e infraestrutura de rede...${NC}"
 
 # Identificar a região atual
 AWS_REGION=$(aws ec2 describe-availability-zones --query 'AvailabilityZones[0].RegionName' --output text 2>/dev/null || echo "${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}")
 echo -e "  -> Região detectada: ${BOLD}${AWS_REGION}${NC}"
 
 if [ "${AWS_REGION}" != "us-east-1" ]; then
-    echo -e "${YELLOW}  [AVISO] Recomenda-se a utilização da região Norte da Virgínia (us-east-1) no AWS Academy.${NC}"
+    echo -e "${YELLOW}  [AVISO] O roteiro usa a região Norte da Virgínia (us-east-1). A instância será criada em ${AWS_REGION}: procure por ela nessa região.${NC}"
 fi
 
 # Localizar VPC Padrão (isDefault=true)
@@ -53,14 +53,17 @@ VPC_ID=$(aws ec2 describe-vpcs \
 
 if [ -z "${VPC_ID}" ] || [ "${VPC_ID}" == "None" ]; then
     echo -e "${RED}[ERRO] Nenhuma VPC padrão encontrada na região ${AWS_REGION}.${NC}"
+    echo -e "  Crie uma (não tem custo) e execute este script de novo:"
+    echo -e "    ${BOLD}aws ec2 create-default-vpc --region ${AWS_REGION}${NC}"
     exit 1
 fi
 echo -e "  -> VPC Padrão: ${BOLD}${VPC_ID}${NC}"
 
-# Tipo de instância do laboratório e alternativa de mesmo porte (geração anterior).
-# A alternativa só é usada se nenhuma zona da região oferecer o tipo principal.
-INSTANCE_TYPE="t3.large"
-FALLBACK_INSTANCE_TYPE="t2.large"
+# Tipos de instância aceitos, em ordem de preferência: todos com 2 vCPUs e 8 GB.
+# Os seguintes só são usados se a conta ou a região não aceitarem o anterior.
+# A m7i-flex.large fica por último: ela atende as contas novas no plano gratuito
+# (Free plan), mas contas com restrição de tipos podem bloqueá-la.
+INSTANCE_TYPES=("t3.large" "t2.large" "m7i-flex.large")
 
 # Zonas de disponibilidade que oferecem um tipo de instância (separadas por vírgula)
 zonas_com_oferta() {
@@ -72,37 +75,24 @@ zonas_com_oferta() {
         --output text | tr '\t' ','
 }
 
-# Nem toda zona oferece todos os tipos (ex.: a us-east-1e não oferece t3 nem m5).
-# Por isso a Subnet é escolhida apenas entre as zonas que oferecem o tipo.
-AZS=$(zonas_com_oferta "${INSTANCE_TYPE}")
-if [ -z "${AZS}" ]; then
-    echo -e "${YELLOW}  [AVISO] Nenhuma zona da região oferece ${INSTANCE_TYPE}; usando ${FALLBACK_INSTANCE_TYPE}.${NC}"
-    INSTANCE_TYPE="${FALLBACK_INSTANCE_TYPE}"
-    AZS=$(zonas_com_oferta "${INSTANCE_TYPE}")
-fi
-if [ -z "${AZS}" ]; then
-    echo -e "${RED}[ERRO] Nenhuma zona da região ${AWS_REGION} oferece ${INSTANCE_TYPE}.${NC}"
-    exit 1
-fi
-echo -e "  -> Zonas que oferecem ${BOLD}${INSTANCE_TYPE}${NC}: ${AZS}"
-
-# Localizar uma Subnet Pública da VPC Padrão numa dessas zonas
-read -r SUBNET_ID SUBNET_AZ < <(aws ec2 describe-subnets \
-    --region "${AWS_REGION}" \
-    --filters "Name=vpc-id,Values=${VPC_ID}" "Name=availability-zone,Values=${AZS}" \
-    --query "Subnets[0].[SubnetId,AvailabilityZone]" \
-    --output text)
-
-if [ -z "${SUBNET_ID}" ] || [ "${SUBNET_ID}" == "None" ]; then
-    echo -e "${RED}[ERRO] Nenhuma Subnet da VPC ${VPC_ID} está numa zona que oferece ${INSTANCE_TYPE}.${NC}"
-    exit 1
-fi
-echo -e "  -> Subnet selecionada: ${BOLD}${SUBNET_ID}${NC} (${SUBNET_AZ})"
+# Subnet pública da VPC padrão numa zona que oferece o tipo: nem toda zona oferece
+# todos (ex.: a us-east-1e não oferece t3). Só as subnets padrão da VPC interessam,
+# porque uma conta em uso pode ter subnets privadas na mesma VPC.
+subnet_para() {
+    local azs
+    azs=$(zonas_com_oferta "$1")
+    [ -n "${azs}" ] && [ "${azs}" != "None" ] || return 0
+    aws ec2 describe-subnets \
+        --region "${AWS_REGION}" \
+        --filters "Name=vpc-id,Values=${VPC_ID}" "Name=default-for-az,Values=true" "Name=availability-zone,Values=${azs}" \
+        --query "Subnets[0].SubnetId" \
+        --output text | sed 's/^None$//'
+}
 
 # ------------------------------------------------------------------------------
 # 2. Configuração do Security Group (lab-spark-sg)
 # ------------------------------------------------------------------------------
-echo -e "\n${BLUE}[2/5] Configurando Security Group...${NC}"
+echo -e "\n${BLUE}[2/6] Configurando Security Group...${NC}"
 SG_NAME="lab-spark-sg"
 
 # Verificar se o Security Group já existe
@@ -147,7 +137,7 @@ aws ec2 authorize-security-group-ingress \
 # ------------------------------------------------------------------------------
 # 3. Resolução da AMI (Ubuntu Server 24.04 LTS amd64)
 # ------------------------------------------------------------------------------
-echo -e "\n${BLUE}[3/5] Consultando AMI mais recente do Ubuntu Server 24.04 LTS...${NC}"
+echo -e "\n${BLUE}[3/6] Consultando AMI mais recente do Ubuntu Server 24.04 LTS...${NC}"
 SSM_PARAM="/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
 
 AMI_ID=$(aws ssm get-parameter \
@@ -165,13 +155,13 @@ echo -e "  -> AMI Ubuntu 24.04 LTS: ${BOLD}${AMI_ID}${NC}"
 # ------------------------------------------------------------------------------
 # 4. Lançamento da Instância EC2 (sempre uma nova, com data e hora no nome)
 # ------------------------------------------------------------------------------
-echo -e "\n${BLUE}[4/5] Lançando a instância EC2...${NC}"
+echo -e "\n${BLUE}[4/6] Lançando a instância EC2...${NC}"
 # Cada execução cria uma instância NOVA, com data e hora (de Brasília) no nome,
 # para não colidir com instâncias de execuções anteriores.
 INSTANCE_PREFIX="lab-spark-advanced"
 INSTANCE_TAG_NAME="${INSTANCE_PREFIX}-$(TZ=America/Sao_Paulo date +%Y-%m-%d_%H_%M_%S)"
 
-# Instâncias de execuções anteriores não são alteradas, mas consomem créditos enquanto existirem
+# Instâncias de execuções anteriores não são alteradas, mas têm custo enquanto existirem
 PREVIOUS_INSTANCES=$(aws ec2 describe-instances \
     --region "${AWS_REGION}" \
     --filters "Name=tag:Name,Values=${INSTANCE_PREFIX}*" "Name=instance-state-name,Values=pending,running,stopping,stopped" \
@@ -185,16 +175,20 @@ if [ -n "${PREVIOUS_INSTANCES}" ]; then
     echo -e "${YELLOW}  Se não for mais usá-las, encerre-as no Console EC2 (Instance state > Terminate instance).${NC}"
 fi
 
-echo -e "  -> Provisionando nova instância EC2 ${BOLD}${INSTANCE_TAG_NAME}${NC} (${BOLD}${INSTANCE_TYPE}${NC})..."
-
 # Script de User Data executado no boot da maquina
 USER_DATA_SCRIPT='#!/bin/bash
 export HOME=/root
 export DEBIAN_FRONTEND=noninteractive
 
+# Repete um comando que depende da rede, ate 5 vezes
+tentar() {
+  for i in 1 2 3 4 5; do "$@" && return 0; sleep 10; done
+  return 1
+}
+
 # Atualizacao dos repositorios e instalacao do docker
-apt-get update -y
-apt-get install -y docker.io
+tentar apt-get update -y
+tentar apt-get install -y docker.io
 
 # Inicializacao e habilitacao do servico docker
 systemctl start docker
@@ -209,6 +203,7 @@ chown -R 1000:1000 /home/ubuntu/workspace
 chmod -R 775 /home/ubuntu/workspace
 
 # Execucao do container (code-server em modo passwordless + Apache Spark).
+tentar docker pull -q ghcr.io/labzinho/spark-lab-docker-image:'"${IMAGE_TAG}"'
 docker run -d \
   --name spark-lab \
   --restart always \
@@ -217,35 +212,59 @@ docker run -d \
   ghcr.io/labzinho/spark-lab-docker-image:'"${IMAGE_TAG}"'
 '
 
-# O LabInstanceProfile existe automaticamente no AWS Academy; em contas AWS pessoais é opcional.
+# Associa o LabInstanceProfile se a conta tiver um; o laboratorio funciona sem ele.
 IAM_PROFILE_ARGS=()
 if aws iam get-instance-profile --instance-profile-name "LabInstanceProfile" >/dev/null 2>&1; then
     IAM_PROFILE_ARGS=(--iam-instance-profile Name="LabInstanceProfile")
     echo -e "  -> IAM Instance Profile detectado: ${BOLD}LabInstanceProfile${NC}"
-else
-    echo -e "  -> Conta sem LabInstanceProfile (normal fora do AWS Academy); prosseguindo sem Instance Profile."
 fi
 
-# Lancamento da instancia
-INSTANCE_ID=$(aws ec2 run-instances \
-    --region "${AWS_REGION}" \
-    --image-id "${AMI_ID}" \
-    --instance-type "${INSTANCE_TYPE}" \
-    "${IAM_PROFILE_ARGS[@]}" \
-    --subnet-id "${SUBNET_ID}" \
-    --security-group-ids "${SG_ID}" \
-    --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=${INSTANCE_TAG_NAME}}]" \
-    --block-device-mappings '[{"DeviceName":"/dev/sda1","Ebs":{"VolumeSize":30,"VolumeType":"gp3","DeleteOnTermination":true}}]' \
-    --user-data "${USER_DATA_SCRIPT}" \
-    --query "Instances[0].InstanceId" \
-    --output text)
+# Lancamento da instancia: tenta cada tipo da lista, na ordem
+INSTANCE_ID=""
+SAIDA=""
+for INSTANCE_TYPE in "${INSTANCE_TYPES[@]}"; do
+    SUBNET_ID=$(subnet_para "${INSTANCE_TYPE}")
+    if [ -z "${SUBNET_ID}" ]; then
+        echo -e "${YELLOW}  [AVISO] Nenhuma subnet padrão numa zona que ofereça ${INSTANCE_TYPE}.${NC}"
+        continue
+    fi
+    echo -e "  -> Provisionando ${BOLD}${INSTANCE_TAG_NAME}${NC} (${BOLD}${INSTANCE_TYPE}${NC}, ${SUBNET_ID})..."
+    if SAIDA=$(aws ec2 run-instances \
+        --region "${AWS_REGION}" \
+        --image-id "${AMI_ID}" \
+        --instance-type "${INSTANCE_TYPE}" \
+        "${IAM_PROFILE_ARGS[@]}" \
+        --subnet-id "${SUBNET_ID}" \
+        --associate-public-ip-address \
+        --security-group-ids "${SG_ID}" \
+        --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=${INSTANCE_TAG_NAME}}]" \
+        --block-device-mappings '[{"DeviceName":"/dev/sda1","Ebs":{"VolumeSize":30,"VolumeType":"gp3","DeleteOnTermination":true}}]' \
+        --user-data "${USER_DATA_SCRIPT}" \
+        --query "Instances[0].InstanceId" \
+        --output text 2>&1); then
+        INSTANCE_ID=$(echo "${SAIDA}" | grep -oE 'i-[0-9a-f]+' | head -1)
+        break
+    fi
+    # Só vale tentar outro tipo quando o problema é o tipo
+    if echo "${SAIDA}" | grep -qiE 'free tier|InsufficientInstanceCapacity|\(Unsupported\)'; then
+        echo -e "${YELLOW}  [AVISO] A conta ou a zona não aceitou ${INSTANCE_TYPE}; tentando outro tipo de mesmo porte.${NC}"
+    else
+        break
+    fi
+done
 
+if [ -z "${INSTANCE_ID}" ]; then
+    echo -e "${RED}[ERRO] A AWS não criou a instância. A resposta dela:${NC}"
+    echo "${SAIDA:-Nenhuma subnet padrão disponível na VPC ${VPC_ID}.}" | sed 's/^/    /'
+    echo -e "  Veja as causas mais comuns em 'O launch-lab.sh termina com erro', no Apêndice B do README."
+    exit 1
+fi
 echo -e "  -> Instância criada com sucesso: ${BOLD}${INSTANCE_ID}${NC}"
 
 # ------------------------------------------------------------------------------
 # 5. Polling de Estado e Retorno Ergonômico ao Usuário
 # ------------------------------------------------------------------------------
-echo -e "\n${BLUE}[5/5] Aguardando a instância atingir o estado 'running'...${NC}"
+echo -e "\n${BLUE}[5/6] Aguardando a instância atingir o estado 'running'...${NC}"
 
 while true; do
     CURRENT_STATE=$(aws ec2 describe-instances \
@@ -277,25 +296,43 @@ if [ -z "${PUBLIC_IP}" ] || [ "${PUBLIC_IP}" == "None" ]; then
     PUBLIC_IP="<IP_PUBLICO_NO_CONSOLE_EC2>"
 fi
 
+# ------------------------------------------------------------------------------
+# 6. Espera a IDE responder (Docker instalado, imagem baixada, container no ar)
+# ------------------------------------------------------------------------------
+echo -e "\n${BLUE}[6/6] Aguardando a IDE responder em http://${PUBLIC_IP}:8080 (de 3 a 5 minutos)...${NC}"
+echo -e "  A instância está instalando o Docker e baixando a imagem do laboratório."
+IDE_NO_AR=nao
+for _ in $(seq 1 90); do
+    if curl -s -o /dev/null --max-time 5 "http://${PUBLIC_IP}:8080/" 2>/dev/null; then
+        IDE_NO_AR=sim
+        break
+    fi
+    printf '.'
+    sleep 5
+done
+echo
+
 # Painel de Conclusao e Instrucoes de Acesso
 echo -e "\n${GREEN}${BOLD}===================================================================${NC}"
-echo -e "${GREEN}${BOLD}            AMBIENTE DE LABORATÓRIO PRONTO PARA USO!              ${NC}"
+if [ "${IDE_NO_AR}" == "sim" ]; then
+    echo -e "${GREEN}${BOLD}            AMBIENTE DE LABORATÓRIO PRONTO PARA USO!              ${NC}"
+else
+    echo -e "${YELLOW}${BOLD}   INSTÂNCIA NO AR, MAS A IDE AINDA NÃO RESPONDEU                 ${NC}"
+fi
 echo -e "${GREEN}${BOLD}===================================================================${NC}"
-echo -e " ${BOLD}Instância:${NC}        ${INSTANCE_TAG_NAME}"
-echo -e " ${BOLD}Instância ID:${NC}     ${INSTANCE_ID}"
-echo -e " ${BOLD}IP Público:${NC}       ${PUBLIC_IP}"
-echo -e " ${BOLD}Link de Acesso:${NC}   ${CYAN}${BOLD}http://${PUBLIC_IP}:8080${NC}"
-echo -e " ${BOLD}Autenticação:${NC}     ${YELLOW}${BOLD}Passwordless (Acesso Direto - Sem Senha)${NC}"
+echo -e " ${BOLD}Link de Acesso:${NC}   ${CYAN}${BOLD}http://${PUBLIC_IP}:8080${NC}  (sem senha)"
 echo -e " ${BOLD}Spark UI:${NC}         http://${PUBLIC_IP}:8080/proxy/4040/jobs/ (com o pyspark aberto)"
 echo -e " ${BOLD}History Server:${NC}   http://${PUBLIC_IP}:8080/proxy/18080/"
+echo -e " ${BOLD}Instância:${NC}        ${INSTANCE_TAG_NAME}"
+echo -e " ${BOLD}Instância ID:${NC}     ${INSTANCE_ID} (${INSTANCE_TYPE}, ${AWS_REGION})"
 echo -e "-------------------------------------------------------------------"
-echo -e " ${BOLD}IMPORTANTE - TEMPO DE INICIALIZAÇÃO:${NC}"
-echo -e " O script User Data está instalando o Docker e baixando a imagem"
-echo -e " com o code-server e o Apache Spark em segundo plano."
-echo -e " -> ${BOLD}Tempo estimado de inicialização do container: 3 a 5 minutos.${NC}"
-echo -e " No primeiro boot, o container ainda copia os dados do curso para a"
-echo -e " pasta do projeto (menos de um segundo). Confira no terminal da IDE com:"
+if [ "${IDE_NO_AR}" != "sim" ]; then
+    echo -e " Aguarde mais 2 minutos e abra o link. Se ele não abrir, veja o"
+    echo -e " Apêndice B do README."
+fi
+echo -e " No primeiro boot, o container gera os dados do laboratório: de 1 a 2"
+echo -e " minutos. Confira no terminal da IDE com:"
 echo -e "   cat /var/log/lab/carga.log"
-echo -e " Se a página web não responder imediatamente, aguarde 2 minutos e"
-echo -e " atualize o seu navegador (Ctrl+F5 ou Cmd+Shift+R)."
+echo -e " ${BOLD}A instância tem custo enquanto estiver ligada e não desliga sozinha:${NC}"
+echo -e " ao terminar, pare-a no Console EC2 (Instance state > Stop instance)."
 echo -e "${GREEN}${BOLD}===================================================================${NC}\n"
